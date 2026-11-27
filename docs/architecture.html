@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lakera Guard Tester · Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Lakera Guard Tester</p>
+    <h1>How a guardrail test runs</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">Lakera Guard Tester architecture</title>
+        <desc id="architecture-desc">A browser UI talks to a local FastAPI backend, which screens prompts with Lakera Guard, samples datasets from Hugging Face or local Parquet files, and optionally asks a classifier model for verdicts.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Editorial callout (top-left margin) -->
+        <text x="56" y="76" fill="#2d3142" font-size="14" font-style="italic" font-family="'Instrument Serif', serif">API keys stay in this tab; the backend only forwards them per request</text>
+        <path d="M 100,84 Q 104,112 120,132" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="120" cy="134" r="2" fill="#2d3142"/>
+
+        <!-- Zones (before arrows and nodes) -->
+        <rect x="24" y="104" width="568" height="412" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="280" y="108" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="308" y="117" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">LOCALHOST</text>
+
+        <rect x="636" y="104" width="300" height="412" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="744" y="108" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="786" y="117" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">EXTERNAL APIS</text>
+
+        <!-- Arrows (behind boxes) -->
+        <!-- Browser -> Backend -->
+        <line x1="224" y1="168" x2="360" y2="168" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- Backend -> Lakera (primary) -->
+        <line x1="536" y1="168" x2="684" y2="168" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <!-- Backend -> Classifier (optional) -->
+        <path d="M 536,180 H 612 Q 620,180 620,188 V 272 Q 620,280 628,280 H 684" fill="none" stroke="#2e5aa8" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+        <!-- Backend -> Hugging Face -->
+        <path d="M 536,192 H 596 Q 604,192 604,200 V 400 Q 604,408 612,408 H 684" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- Backend -> Local datasets -->
+        <line x1="448" y1="200" x2="448" y2="376" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Browser -> Offline report -->
+        <line x1="140" y1="200" x2="140" y2="264" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Download CLI -> Local datasets -->
+        <line x1="224" y1="408" x2="360" y2="408" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Download CLI -> Hugging Face (one-off) -->
+        <path d="M 140,440 V 468 Q 140,476 148,476 H 780 Q 788,476 788,468 V 440" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- Arrow labels -->
+        <rect x="264" y="148" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="292" y="157" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTP /API</text>
+
+        <rect x="584" y="148" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="610" y="157" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SCREEN</text>
+
+        <rect x="628" y="224" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="654" y="233" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CLASSIFY</text>
+
+        <rect x="552" y="324" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="574" y="333" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SAMPLE</text>
+
+        <rect x="456" y="282" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="492" y="291" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">READ · CACHE</text>
+
+        <rect x="148" y="226" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="170" y="235" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">EXPORT</text>
+
+        <rect x="268" y="388" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="292" y="397" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PARQUET</text>
+
+        <rect x="432" y="484" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="460" y="493" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">DOWNLOAD</text>
+
+        <!-- Node: Browser UI (input) -->
+        <rect x="56" y="136" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="136" width="168" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="64" y="144" width="20" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="74" y="153" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="140" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Browser UI</text>
+        <text x="140" y="188" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">index.html · report.js</text>
+
+        <!-- Node: FastAPI backend -->
+        <rect x="360" y="136" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="360" y="136" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="368" y="144" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="382" y="153" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="448" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FastAPI backend</text>
+        <text x="448" y="188" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">app.py · :8765</text>
+
+        <!-- Node: Lakera Guard (focal) -->
+        <rect x="684" y="136" width="208" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="684" y="136" width="208" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="692" y="144" width="36" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="710" y="153" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="788" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Lakera Guard</text>
+        <text x="788" y="188" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/v2/guard · /v2/guard/results</text>
+
+        <!-- Node: Classifier (optional) -->
+        <rect x="684" y="248" width="208" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="684" y="248" width="208" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="692" y="256" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="706" y="265" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OPT</text>
+        <text x="788" y="284" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Classifier</text>
+        <text x="788" y="300" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OpenAI-compatible model</text>
+
+        <!-- Node: Hugging Face (external) -->
+        <rect x="684" y="376" width="208" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="684" y="376" width="208" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="692" y="384" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="706" y="393" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="788" y="412" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Hugging Face</text>
+        <text x="788" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">datasets API · Parquet</text>
+
+        <!-- Node: Local datasets (store) -->
+        <rect x="360" y="376" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="360" y="376" width="176" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="368" y="384" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="384" y="393" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DATA</text>
+        <text x="448" y="412" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Local datasets</text>
+        <text x="448" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">data/ · scenarios/</text>
+
+        <!-- Node: Offline report (store) -->
+        <rect x="56" y="264" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="264" width="168" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="64" y="272" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="80" y="281" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FILE</text>
+        <text x="140" y="300" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Offline report</text>
+        <text x="140" y="316" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">.html · .json</text>
+
+        <!-- Node: Dataset download (CLI) -->
+        <rect x="56" y="376" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="376" width="168" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="64" y="384" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="78" y="393" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+        <text x="140" y="412" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Dataset download</text>
+        <text x="140" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">download_datasets.py</text>
+
+        <!-- Legend strip -->
+        <line x1="40" y1="532" x2="920" y2="532" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="548" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="556" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="60" y="564" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Guardrail under test</text>
+        <rect x="180" y="556" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="200" y="564" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Local code</text>
+        <rect x="280" y="556" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="300" y="564" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Browser</text>
+        <rect x="364" y="556" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="384" y="564" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Files on disk</text>
+        <rect x="472" y="556" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="492" y="564" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">External API</text>
+        <rect x="580" y="556" width="14" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="600" y="564" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Optional</text>
+
+        <line x1="40" y1="581" x2="68" y2="581" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="76" y="584" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Screening call</text>
+        <line x1="180" y1="581" x2="208" y2="581" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="216" y="584" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP call</text>
+        <line x1="296" y1="581" x2="324" y2="581" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="332" y="584" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Local read / write</text>
+        <line x1="440" y1="581" x2="468" y2="581" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="476" y="584" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Optional or one-off</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
