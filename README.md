@@ -18,37 +18,32 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 On Windows, use `.venv\Scripts\` in place of `.venv/bin/`.
 
-### Docker
+### Docker (recommended for sharing)
 
 ```bash
-docker build -t lakera-guard-tester .
-docker run --rm -p 127.0.0.1:8765:8765 -v "$PWD/data:/app/data" lakera-guard-tester
+docker compose up -d --build     # open http://localhost:8765
 ```
 
-- Publish on `127.0.0.1` only: the backend forwards your API keys.
-- The `-v` mount keeps downloaded datasets between runs. On Linux, make `data/` writable first: `mkdir -p data && chmod a+rwx data`.
+| To… | Run |
+|---|---|
+| Update after `git pull` | the same `up -d --build` command (or `./start.sh`) |
+| Stop | `docker compose down` |
+| See logs | `docker compose logs -f` |
+| Use another port | `PORT=8780 docker compose up -d --build` |
+| Pre-download datasets | `docker compose run --rm tester python download_datasets.py` (add `-e HF_TOKEN=hf_...` for gated ones) |
+
+- It's published on `127.0.0.1` only, because the backend forwards your API keys.
+- Datasets are cached in the `data` volume, which survives restarts and rebuilds. `docker compose down -v` deletes it. To use the host's `data/` folder instead, swap the volume line in `compose.yaml`.
 
 ### `CERTIFICATE_VERIFY_FAILED` behind a corporate proxy
 
-Your network re-signs HTTPS with its own root CA. Get that CA file from IT (PEM or DER, here `corp-ca.cer`), add it to the standard CAs, and point `SSL_CERT_FILE` at the bundle:
+Your network re-signs HTTPS with its own root CA. Get that CA file from IT (`.pem`, `.crt` or `.cer`, text or binary), drop it into [`certs/`](certs/README.md), and restart (`docker compose restart`, or restart uvicorn). The app, `download_datasets.py` and the classifier calls then trust it on top of the standard CAs.
 
-```bash
-docker run --rm -v "$PWD/corp-ca.cer:/tmp/corp:ro" lakera-guard-tester python -c "import ssl,certifi;b=open('/tmp/corp','rb').read();print(open(certifi.where()).read()+(b.decode() if b'BEGIN' in b else ssl.DER_cert_to_PEM_cert(b)))" > ca-bundle.pem
-```
-
-```bash
-docker run --rm -p 127.0.0.1:8765:8765 -v "$PWD/data:/app/data" -v "$PWD/ca-bundle.pem:/certs/ca-bundle.pem:ro" -e SSL_CERT_FILE=/certs/ca-bundle.pem lakera-guard-tester
-```
-
-Without Docker: `SSL_CERT_FILE=ca-bundle.pem .venv/bin/uvicorn app:app --port 8765`.
-
-If it still fails, run `certcheck.py`. It shows whether `SSL_CERT_FILE` arrived, how many certificates the bundle holds, and who signs huggingface.co and api.lakera.ai. If that signer isn't your IT's CA, you have the wrong file.
-
-```bash
-docker run --rm -i -v "$PWD/ca-bundle.pem:/certs/ca-bundle.pem:ro" -e SSL_CERT_FILE=/certs/ca-bundle.pem lakera-guard-tester python - < certcheck.py
-```
+Still failing? `docker compose run --rm tester python certcheck.py` (or `.venv/bin/python certcheck.py`) lists the CA files loaded and who signs huggingface.co and api.lakera.ai on this network. If that signer isn't your IT's CA, you have the wrong file.
 
 ## Using it
+
+New here? Open **How it works** for the architecture diagram ([`docs/architecture.html`](docs/architecture.html)) and the steps of a test, and **Showcase** for four worked examples (prompt injection, normal question, personal data, agent tool call) you can try with one click.
 
 1. **Top bar:** Lakera API key, region, optional project ID (blank = Lakera's default policy). **Test connection** checks the key.
 2. **Quick check:** test one prompt. **Add it as: Attack / Normal prompt** saves it into every later batch run.
@@ -132,7 +127,7 @@ Lakera's default policy runs no agent detectors: use a project ID whose policy e
 ## Security
 
 - API keys and the HF token stay in the tab's session storage, are sent to the local backend per request, and are never logged, stored or exported.
-- The backend binds to localhost; in Docker publish to `127.0.0.1` only.
+- The backend binds to localhost, and `compose.yaml` publishes on `127.0.0.1` only. Don't expose it on a shared network: it calls whatever classifier URL it is given.
 - The classifier URL you enter is called as-is.
 
 ## Development
@@ -149,5 +144,7 @@ node test_report.js            # metrics and export check
 | `report.js` | metrics and report; inlined into HTML exports |
 | `download_datasets.py` | downloads Hugging Face datasets into `data/` |
 | `certcheck.py` | diagnoses certificate errors |
+| `tls.py` | trusted CAs: the standard set plus files in `certs/` |
+| `compose.yaml`, `Dockerfile`, `start.sh` | Docker deployment |
 | `scenarios/agent_actions.jsonl` | bundled agent scenarios |
 | `PLAN.md` | design notes |

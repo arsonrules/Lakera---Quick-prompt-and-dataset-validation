@@ -1,0 +1,17 @@
+# docker compose up -d --build    ->  http://localhost:8765   (stop: docker compose down)
+name: lakera-guard-tester
+
+services:
+  tester:
+    build: .
+    image: lakera-guard-tester
+    ports:
+      - "127.0.0.1:${PORT:-8765}:8765"  # localhost only: the backend forwards your API keys
+    volumes:
+      - data:/app/data                  # dataset cache, kept across restarts and rebuilds
+      # - ./data:/app/data              # or use the host folder instead (Linux: chmod a+rwx data first)
+      - ./certs:/app/certs:ro           # optional proxy root CA files, see certs/README.md
+    restart: unless-stopped
+
+volumes:
+  data:

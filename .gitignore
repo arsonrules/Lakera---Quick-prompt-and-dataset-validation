@@ -4,3 +4,5 @@ __pycache__/
 .claude/
 .DS_Store
 data/
+certs/*
+!certs/README.md

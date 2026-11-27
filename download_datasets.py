@@ -17,6 +17,8 @@ import httpx
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+import tls
+
 DATA = Path(__file__).with_name("data")
 DEFAULT = [
     "leolee99/NotInject",
@@ -91,7 +93,7 @@ def main(names: list[str]) -> int:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     failed = 0
     # httpx drops the Authorization header when HF redirects downloads to its CDN host.
-    with httpx.Client(headers=headers, follow_redirects=True, timeout=120) as client:
+    with httpx.Client(headers=headers, follow_redirects=True, timeout=120, verify=tls.context()) as client:
         for d in names:
             try:
                 status = download(client, d)

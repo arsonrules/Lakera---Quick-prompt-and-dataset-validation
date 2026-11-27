@@ -16,6 +16,8 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+import tls
+
 ENDPOINTS = {
     "community": ("Community", "https://api.lakera.ai/v2/guard"),
     "us": ("US (multi-region)", "https://us.api.lakera.ai/v2/guard"),
@@ -68,8 +70,8 @@ def is_flagged(groups: dict[str, str], threshold: int = FLAG_AT) -> bool:
     return any(rank(lv) < threshold for lv in groups.values())
 
 
-client = httpx.AsyncClient(timeout=30)  # trusts SSL_CERT_FILE / SSL_CERT_DIR if set (corporate proxy CAs)
-CERT_HINT = " (a proxy is re-signing HTTPS: point SSL_CERT_FILE at a CA bundle that includes its root, see README)"
+client = httpx.AsyncClient(timeout=30, verify=tls.context())  # standard CAs + certs/ (corporate proxy roots)
+CERT_HINT = " (a proxy is re-signing HTTPS: put its root CA file in certs/ and restart, see certs/README.md)"
 
 
 def with_hint(msg: str) -> str:

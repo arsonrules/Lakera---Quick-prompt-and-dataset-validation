@@ -1,0 +1,9 @@
+# Keep the build context small: the image copies only what it needs, but Docker uploads everything not listed here.
+.venv
+data
+certs
+.git
+.claude
+__pycache__
+*.pyc
+.DS_Store
