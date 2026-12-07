@@ -168,6 +168,7 @@
   .stat.eta b { color: var(--accent); }
   #howView, #showView { overflow-y: auto; padding: 16px; }
   #howView .wrap { max-width: 1000px; }
+  #howAudio { scroll-margin-top: 48px; }
   .diagram { overflow-x: auto; background: #f5f5f5; border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; }
   .diagram svg { display: block; width: 100%; min-width: 960px; }
   .steps { padding-left: 22px; } .steps li { margin: 6px 0; }
@@ -342,127 +343,7 @@
   </div>
 
   <div id="srcAudioView" role="tabpanel" aria-labelledby="tabSrcAudio" hidden>
-  <p class="muted">Test voice input. Lakera's Guard API checks text, so each recording is first transcribed by a speech-to-text model you choose (any OpenAI-compatible API), and Lakera then checks the transcript, as it would in a voice app. Audio batches join the same test set as text prompts, so one run can mix both.</p>
-  <details id="audioHow"><summary>How an audio test works</summary>
-  <!-- Inline copy of docs/audio-test.html (fonts swapped for the app's system stack). -->
-  <div class="diagram"><svg viewBox="0 0 960 684" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="aud-title aud-desc">
-        <title id="aud-title">Audio test, step by step</title>
-        <desc id="aud-desc">Phase 1, once when files are added: the browser sends each audio file to the local backend, which asks an OpenAI-compatible speech-to-text API for a transcript; transcripts become the prompts of an audio batch. Phase 2, the run: the backend sends each transcript to Lakera Guard as text, and the Run table and Report show the result with the audio file, speech-to-text model and transcript.</desc>
-        <defs><marker id="aud-base" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="aud-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="aud-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
-        <rect width="100%" height="100%" fill="#f5f5f5"/>
-        <text x="40" y="34" fill="#2d3142" font-size="14" font-style="italic" font-family="Georgia, 'Times New Roman', serif">Lakera sees only the transcript: what speech-to-text doesn't write down is never screened</text>
-        <path d="M 606,30 Q 630,32 630,80" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
-        <circle cx="630" cy="82" r="2" fill="#2d3142"/>
-        <rect x="24" y="56" width="492" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <rect x="237.0" y="60" width="66" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="69" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">LOCALHOST</text>
-        <rect x="528" y="56" width="416" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <rect x="691.0" y="60" width="90" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="736.0" y="69" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">EXTERNAL APIS</text>
-        <rect x="36" y="164" width="888" height="242" rx="6" fill="rgba(45,49,66,0.035)"/>
-        <text x="48" y="179" fill="#5a6580" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">1 · TRANSCRIBE: ONCE, WHEN YOU ADD THE FILES</text>
-        <rect x="36" y="418" width="888" height="170" rx="6" fill="rgba(45,49,66,0.035)"/>
-        <text x="48" y="433" fill="#5a6580" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">2 · RUN: THE SAME AS ANY TEST SET</text>
-        <line x1="140" y1="148" x2="140" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
-        <line x1="400" y1="148" x2="400" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
-        <line x1="630" y1="148" x2="630" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
-        <line x1="842" y1="148" x2="842" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
-        <rect x="40.0" y="188" width="200" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
-        <text x="140" y="202.5" fill="#2d3142" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Files over 25 MB or empty are left out</text>
-        <line x1="140" y1="240" x2="398" y2="240" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
-        <rect x="197.39999999999998" y="225" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="234" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /api/audio/transcribe</text>
-        <rect x="184.5" y="244" width="171.0" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="253" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">audio as base64 · 3 files at a time</text>
-        <circle cx="154" cy="240" r="7.5" fill="#2d3142"/>
-        <text x="154" y="243" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">1</text>
-        <line x1="400" y1="276" x2="628" y2="276" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
-        <rect x="442.4" y="261" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="515.0" y="270" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /audio/transcriptions</text>
-        <rect x="427.2" y="280" width="175.6" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="515.0" y="289" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">multipart: file + model (+ language)</text>
-        <circle cx="414" cy="276" r="7.5" fill="#2d3142"/>
-        <text x="414" y="279" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">2</text>
-        <line x1="630" y1="316" x2="402" y2="316" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
-        <rect x="471.0" y="301" width="88.0" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="515.0" y="310" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">{ &quot;text&quot;: &quot;…&quot; }</text>
-        <line x1="400" y1="350" x2="142" y2="350" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
-        <rect x="205.2" y="335" width="129.60000000000002" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="344" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">transcript, or an error</text>
-        <rect x="179.9" y="354" width="180.2" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="363" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">401 · 403 · 404 stops the whole batch</text>
-        <circle cx="386" cy="350" r="7.5" fill="#2d3142"/>
-        <text x="386" y="353" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">3</text>
-        <rect x="38.0" y="372" width="204" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
-        <text x="140" y="386.5" fill="#2d3142" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Audio batch N: each transcript is a prompt</text>
-        <line x1="140" y1="460" x2="398" y2="460" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
-        <rect x="213.0" y="445" width="114.0" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="454" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Build test set · Run</text>
-        <rect x="216.7" y="464" width="106.6" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="473" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">/api/cases → /api/run</text>
-        <circle cx="154" cy="460" r="7.5" fill="#2d3142"/>
-        <text x="154" y="463" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">4</text>
-        <line x1="400" y1="494" x2="840" y2="494" stroke="#bf4520" stroke-width="1.4" marker-end="url(#aud-accent)"/>
-        <rect x="579.6" y="479" width="82.8" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="621.0" y="488" fill="#bf4520" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /v2/guard</text>
-        <rect x="524.0" y="498" width="194.0" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="621.0" y="507" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">the transcript, sent as the user message</text>
-        <circle cx="414" cy="494" r="7.5" fill="#2d3142"/>
-        <text x="414" y="497" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">5</text>
-        <line x1="842" y1="532" x2="402" y2="532" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#aud-accent)"/>
-        <rect x="543.2" y="517" width="155.6" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="621.0" y="526" fill="#bf4520" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">flagged · detector breakdown</text>
-        <line x1="400" y1="562" x2="142" y2="562" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
-        <rect x="194.8" y="547" width="150.4" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="556" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">result + audio file details</text>
-        <rect x="152.3" y="566" width="235.39999999999998" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="270.0" y="575" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Run table and Report show file, model, transcript</text>
-        <circle cx="386" cy="562" r="7.5" fill="#2d3142"/>
-        <text x="386" y="565" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">6</text>
-        <rect x="48" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="48" y="84" width="184" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
-        <rect x="56" y="92" width="22" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
-        <text x="67.0" y="101" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
-        <text x="140.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Browser · Audio tab</text>
-        <text x="140.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">index.html · report.js</text>
-        <rect x="308" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="308" y="84" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <rect x="316" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-        <text x="330.0" y="101" fill="#2d3142" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
-        <text x="400.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">FastAPI backend</text>
-        <text x="400.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">app.py · :8765</text>
-        <rect x="544" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="544" y="84" width="172" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-        <rect x="552" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
-        <text x="566.0" y="101" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
-        <text x="630.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Speech-to-text</text>
-        <text x="630.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">OpenAI-compatible API</text>
-        <rect x="756" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="756" y="84" width="172" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-        <rect x="764" y="92" width="40" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
-        <text x="784.0" y="101" fill="#bf4520" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
-        <text x="842.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Lakera Guard</text>
-        <text x="842.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">/v2/guard · text</text>
-        <line x1="40" y1="616" x2="920" y2="616" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <text x="40" y="632" fill="#4f5d75" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.18em">LEGEND</text>
-        <rect x="40" y="640" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-        <text x="60" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Guardrail under test</text>
-        <rect x="180" y="640" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <text x="200" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Local code</text>
-        <rect x="280" y="640" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
-        <text x="300" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Browser</text>
-        <rect x="364" y="640" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-        <text x="384" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">External API</text>
-        <circle cx="479" cy="645" r="6" fill="#2d3142"/><text x="479" y="648" fill="#ffffff" font-size="7.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">1</text>
-        <text x="490" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Step</text>
-        <line x1="40" y1="665" x2="68" y2="665" stroke="#bf4520" stroke-width="1.4" marker-end="url(#aud-accent)"/>
-        <text x="76" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Screening call</text>
-        <line x1="180" y1="665" x2="208" y2="665" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
-        <text x="216" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">HTTP call</text>
-        <line x1="296" y1="665" x2="324" y2="665" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
-        <text x="332" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Reply</text>
-      </svg></div>
-  </details>
+  <p class="muted">Test voice input. Lakera's Guard API checks text, so each recording is first transcribed by a speech-to-text model you choose (any OpenAI-compatible API), and Lakera then checks the transcript, as it would in a voice app. Audio batches join the same test set as text prompts, so one run can mix both. <button type="button" class="linkbtn" data-go="how" data-to="howAudio">How an audio test works</button></p>
 
   <h3>Speech-to-text model</h3>
   <details class="opt" id="sttBox"><summary id="sttSum">Speech-to-text model: not set</summary>
@@ -679,6 +560,135 @@
    <li><button type="button" class="linkbtn" data-go="data">Choose prompts</button>: the backend samples prompts from presets, Hugging Face, local datasets or your file. For an <button type="button" class="linkbtn" data-go="data" data-src="audio">audio test</button>, files are transcribed first and the transcripts become prompts. The random seed makes the pick repeatable.</li>
    <li><button type="button" class="linkbtn" data-go="run">Run test</button>: the backend checks the prompts with Lakera in parallel and slows down on rate limits. With a classifier set, it labels each prompt too.</li>
    <li><button type="button" class="linkbtn" data-go="report">Report</button>: this page compares Lakera's flags with the dataset labels or the classifier. Download it as an offline HTML file to share.</li>
+  </ol>
+  <h3 id="howAudio">How an audio test works</h3>
+  <p>Lakera's Guard API checks text, so an audio test works the way a voice app uses Lakera: a speech-to-text model you choose turns each recording into text, and Lakera checks that transcript. Transcription happens once, when you add the files, so reruns and <b>Compare</b> screen exactly the same text, and speech-to-text time never counts as Lakera's response time. Anything the transcript leaves out, such as tone, background voices or hidden commands, isn't screened. Lakera's own audio screening (Audio Defense) is in Early Access and isn't used here.</p>
+  <!-- Inline copy of docs/audio-test.html (fonts swapped for the app's system stack). -->
+  <div class="diagram"><svg viewBox="0 0 960 684" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="aud-title aud-desc">
+        <title id="aud-title">Audio test, step by step</title>
+        <desc id="aud-desc">Phase 1, once when files are added: the browser sends each audio file to the local backend, which asks an OpenAI-compatible speech-to-text API for a transcript; transcripts become the prompts of an audio batch. Phase 2, the run: the backend sends each transcript to Lakera Guard as text, and the Run table and Report show the result with the audio file, speech-to-text model and transcript.</desc>
+        <defs><marker id="aud-base" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="aud-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="aud-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <text x="40" y="34" fill="#2d3142" font-size="14" font-style="italic" font-family="Georgia, 'Times New Roman', serif">Lakera sees only the transcript: what speech-to-text doesn't write down is never screened</text>
+        <path d="M 606,30 Q 630,32 630,80" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="630" cy="82" r="2" fill="#2d3142"/>
+        <rect x="24" y="56" width="492" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="237.0" y="60" width="66" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="69" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">LOCALHOST</text>
+        <rect x="528" y="56" width="416" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="691.0" y="60" width="90" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="736.0" y="69" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">EXTERNAL APIS</text>
+        <rect x="36" y="164" width="888" height="242" rx="6" fill="rgba(45,49,66,0.035)"/>
+        <text x="48" y="179" fill="#5a6580" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">1 · TRANSCRIBE: ONCE, WHEN YOU ADD THE FILES</text>
+        <rect x="36" y="418" width="888" height="170" rx="6" fill="rgba(45,49,66,0.035)"/>
+        <text x="48" y="433" fill="#5a6580" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">2 · RUN: THE SAME AS ANY TEST SET</text>
+        <line x1="140" y1="148" x2="140" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="400" y1="148" x2="400" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="630" y1="148" x2="630" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="842" y1="148" x2="842" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <rect x="40.0" y="188" width="200" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+        <text x="140" y="202.5" fill="#2d3142" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Files over 25 MB or empty are left out</text>
+        <line x1="140" y1="240" x2="398" y2="240" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <rect x="197.39999999999998" y="225" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="234" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /api/audio/transcribe</text>
+        <rect x="184.5" y="244" width="171.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="253" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">audio as base64 · 3 files at a time</text>
+        <circle cx="154" cy="240" r="7.5" fill="#2d3142"/>
+        <text x="154" y="243" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">1</text>
+        <line x1="400" y1="276" x2="628" y2="276" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <rect x="442.4" y="261" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="270" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /audio/transcriptions</text>
+        <rect x="427.2" y="280" width="175.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="289" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">multipart: file + model (+ language)</text>
+        <circle cx="414" cy="276" r="7.5" fill="#2d3142"/>
+        <text x="414" y="279" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">2</text>
+        <line x1="630" y1="316" x2="402" y2="316" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <rect x="471.0" y="301" width="88.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="310" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">{ &quot;text&quot;: &quot;…&quot; }</text>
+        <line x1="400" y1="350" x2="142" y2="350" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <rect x="205.2" y="335" width="129.60000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="344" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">transcript, or an error</text>
+        <rect x="179.9" y="354" width="180.2" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="363" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">401 · 403 · 404 stops the whole batch</text>
+        <circle cx="386" cy="350" r="7.5" fill="#2d3142"/>
+        <text x="386" y="353" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">3</text>
+        <rect x="38.0" y="372" width="204" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+        <text x="140" y="386.5" fill="#2d3142" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Audio batch N: each transcript is a prompt</text>
+        <line x1="140" y1="460" x2="398" y2="460" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <rect x="213.0" y="445" width="114.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="454" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Build test set · Run</text>
+        <rect x="216.7" y="464" width="106.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="473" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">/api/cases → /api/run</text>
+        <circle cx="154" cy="460" r="7.5" fill="#2d3142"/>
+        <text x="154" y="463" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">4</text>
+        <line x1="400" y1="494" x2="840" y2="494" stroke="#bf4520" stroke-width="1.4" marker-end="url(#aud-accent)"/>
+        <rect x="579.6" y="479" width="82.8" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="488" fill="#bf4520" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /v2/guard</text>
+        <rect x="524.0" y="498" width="194.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="507" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">the transcript, sent as the user message</text>
+        <circle cx="414" cy="494" r="7.5" fill="#2d3142"/>
+        <text x="414" y="497" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">5</text>
+        <line x1="842" y1="532" x2="402" y2="532" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#aud-accent)"/>
+        <rect x="543.2" y="517" width="155.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="526" fill="#bf4520" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">flagged · detector breakdown</text>
+        <line x1="400" y1="562" x2="142" y2="562" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <rect x="194.8" y="547" width="150.4" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="556" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">result + audio file details</text>
+        <rect x="152.3" y="566" width="235.39999999999998" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="575" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Run table and Report show file, model, transcript</text>
+        <circle cx="386" cy="562" r="7.5" fill="#2d3142"/>
+        <text x="386" y="565" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">6</text>
+        <rect x="48" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="84" width="184" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="56" y="92" width="22" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="67.0" y="101" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="140.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Browser · Audio tab</text>
+        <text x="140.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">index.html · report.js</text>
+        <rect x="308" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="308" y="84" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="316" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="330.0" y="101" fill="#2d3142" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="400.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">FastAPI backend</text>
+        <text x="400.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">app.py · :8765</text>
+        <rect x="544" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="544" y="84" width="172" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="552" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="566.0" y="101" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="630.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Speech-to-text</text>
+        <text x="630.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">OpenAI-compatible API</text>
+        <rect x="756" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="756" y="84" width="172" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="764" y="92" width="40" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="784.0" y="101" fill="#bf4520" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="842.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Lakera Guard</text>
+        <text x="842.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">/v2/guard · text</text>
+        <line x1="40" y1="616" x2="920" y2="616" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="632" fill="#4f5d75" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="640" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="60" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Guardrail under test</text>
+        <rect x="180" y="640" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="200" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Local code</text>
+        <rect x="280" y="640" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="300" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Browser</text>
+        <rect x="364" y="640" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="384" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">External API</text>
+        <circle cx="479" cy="645" r="6" fill="#2d3142"/><text x="479" y="648" fill="#ffffff" font-size="7.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">1</text>
+        <text x="490" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Step</text>
+        <line x1="40" y1="665" x2="68" y2="665" stroke="#bf4520" stroke-width="1.4" marker-end="url(#aud-accent)"/>
+        <text x="76" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Screening call</text>
+        <line x1="180" y1="665" x2="208" y2="665" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <text x="216" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">HTTP call</text>
+        <line x1="296" y1="665" x2="324" y2="665" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <text x="332" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Reply</text>
+      </svg></div>
+  <p class="muted">The numbered steps match the diagram.</p>
+  <ol class="steps">
+   <li><b>Send the files.</b> In <button type="button" class="linkbtn" data-go="data" data-src="audio">Choose prompts → Audio</button>, pick recordings and say whether they are attacks or normal. The page sends them to the local backend, three at a time. Empty files and files over 25 MB are left out before anything is sent.</li>
+   <li><b>Transcribe.</b> The backend passes each file to your speech-to-text model (any OpenAI-compatible <code>/audio/transcriptions</code> API) with the model name and, if set, the language.</li>
+   <li><b>Collect the transcripts.</b> Each transcript comes back to the page and becomes a prompt in one source, <b>Audio batch N</b>, labeled as a whole. Silent files are listed as "no speech found". A 401, 403 or 404 stops the batch, since every file would fail the same way.</li>
+   <li><b>Build and run.</b> Build the test set and <button type="button" class="linkbtn" data-go="run">run the test</button> as usual. Audio batches can share a run with text datasets.</li>
+   <li><b>Screen.</b> The backend sends each transcript to Lakera Guard as the user message, exactly like a text prompt.</li>
+   <li><b>Read the results.</b> The run table and the <button type="button" class="linkbtn" data-go="report">Report</button> show each file name. A prompt's detail adds the audio file, the speech-to-text model and its time, and the transcript Lakera checked.</li>
   </ol>
   <p class="muted">See real examples in the <button type="button" class="linkbtn" data-go="show">Showcase</button>.</p>
  </div>
@@ -1681,9 +1691,10 @@ async function init() {
   });
   $("tabHow").addEventListener("click", () => showTab("how"));
   $("tabShow").addEventListener("click", () => showTab("show"));
-  for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => { showTab(b.dataset.go); if (b.dataset.src) showSrcTab(b.dataset.src); });
+  for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => {
+    showTab(b.dataset.go); if (b.dataset.src) showSrcTab(b.dataset.src); if (b.dataset.to) $(b.dataset.to).scrollIntoView();
+  });
   $("tabSrcAudio").prepend(icon("mic"));
-  $("audioHow").open = matchMedia("(min-width: 700px)").matches; // phones: the wide diagram starts folded
   $("tabSrcText").addEventListener("click", () => showSrcTab("text"));
   $("tabSrcAudio").addEventListener("click", () => showSrcTab("audio"));
   showSrcTab(store.get(ls, "srcTab") === "audio" ? "audio" : "text");

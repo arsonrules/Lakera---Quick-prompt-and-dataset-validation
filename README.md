@@ -43,7 +43,7 @@ Still failing? `docker compose run --rm tester python certcheck.py` (or `.venv/b
 
 ## Using it
 
-New here? Open **How it works** for the architecture diagram ([`docs/architecture.html`](docs/architecture.html)) and the steps of a test, and **Showcase** for four worked examples (prompt injection, normal question, personal data, agent tool call) you can try with one click.
+New here? Open **How it works** for the architecture diagram ([`docs/architecture.html`](docs/architecture.html)), the steps of a test and how an audio test works ([`docs/audio-test.html`](docs/audio-test.html)), and **Showcase** for four worked examples (prompt injection, normal question, personal data, agent tool call) you can try with one click.
 
 1. **Top bar:** Lakera API key, region, optional project ID (blank = Lakera's default policy). **Test connection** checks the key.
 2. **Quick check:** test one prompt. **Add it as: Attack / Normal prompt** saves it into every later batch run.
@@ -120,7 +120,7 @@ Lakera's default policy runs no agent detectors: use a project ID whose policy e
 
 Lakera Guard's public API screens text, so audio is tested the way a voice app uses it today: **speech-to-text first, then Lakera checks the transcript**. Lakera's own audio screening (Audio Defense) is Early Access, prompt attacks only, and its API isn't public yet; see `PLAN.md` section 9.7.
 
-1. In **1 Choose prompts**, open the **Audio → speech-to-text** tab (next to **Text datasets**). Its diagram ([`docs/audio-test.html`](docs/audio-test.html)) shows each step. Set a speech-to-text model: any OpenAI-compatible `/audio/transcriptions` API. Examples: OpenAI (`https://api.openai.com/v1`, `whisper-1` or `gpt-4o-transcribe`), Groq (`https://api.groq.com/openai/v1`, `whisper-large-v3`), or a local Whisper server. Language is optional (for example `en`). In Docker, reach a speech-to-text server running on the same computer at `http://host.docker.internal:<port>/v1`, not `localhost`.
+1. In **1 Choose prompts**, open the **Audio → speech-to-text** tab (next to **Text datasets**). **How it works → How an audio test works** explains each step with a diagram. Set a speech-to-text model: any OpenAI-compatible `/audio/transcriptions` API. Examples: OpenAI (`https://api.openai.com/v1`, `whisper-1` or `gpt-4o-transcribe`), Groq (`https://api.groq.com/openai/v1`, `whisper-large-v3`), or a local Whisper server. Language is optional (for example `en`). In Docker, reach a speech-to-text server running on the same computer at `http://host.docker.internal:<port>/v1`, not `localhost`.
 2. Select one or more files (flac, m4a, mp3, mp4, mpeg, mpga, oga, ogg, wav or webm; up to 25 MB each), say whether they are attacks or normal, and click **Transcribe and add to test set**. For a labeled mix, add two batches.
 3. Each batch becomes one source, `Audio batch N`, whose prompts are the transcripts. Build, run and read the report as usual. The Source column shows the file name, and each prompt's detail shows the audio file, the speech-to-text model and its time (not counted as Lakera's response time), and the transcript that was sent to Lakera.
 
