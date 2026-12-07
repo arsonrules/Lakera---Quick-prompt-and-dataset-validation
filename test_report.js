@@ -133,12 +133,14 @@ const run = {
   records: [
     { ...Q[0], prompt: "</script><script>alert(1)</script>", extra: "drop me" },
     { ...Q[5], judge: { error: `HTTP 401: bad key ${SECRET}` } },
+    { ...Q[0], id: "upload:Audio batch 1#0", audio: { file: "attack.wav", bytes: 81234, model: "whisper-1", stt_ms: 812 } },
   ],
 };
 const json = exportData(run, [SECRET, "", "short"]);
 assert(!json.includes(SECRET) && json.includes("[redacted]"));
 const back = JSON.parse(json);
 assert.deepEqual(Object.keys(back.meta).sort(), ["endpoint", "judge_model", "threshold", "url"]);
+assert.deepEqual(back.records[2].audio, run.records[2].audio);  // audio batch: which file, which STT model (never the audio itself)
 assert.equal(back.records[0].extra, undefined); assert.equal(back.records[0].prompt, "</script><script>alert(1)</script>");
 const src = fs.readFileSync(__dirname + "/report.js", "utf8");
 const html = toExportHtml(json, src);
