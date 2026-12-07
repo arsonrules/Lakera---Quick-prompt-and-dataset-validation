@@ -59,14 +59,15 @@
   .actions { display: flex; flex-direction: column; gap: 6px; }
   .hint { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
   #hfToken { width: 150px; }
-  #judgeUrl { width: 260px; } #judgeKey, #judgeModel { width: 180px; }
+  #judgeUrl, #sttUrl { width: 260px; } #judgeKey, #judgeModel, #sttKey, #sttModel { width: 180px; } #sttLang { width: 110px; }
   #judgeStatus { font-size: 12px; color: var(--muted); margin-bottom: 7px; overflow-wrap: anywhere; }
   #judgeStatus.ok { color: var(--pass); } #judgeStatus.bad { color: var(--flag); }
   .judgeline { font-size: 12px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
   .judgeline b { color: var(--text); font-weight: 600; }
   .tabs { display: flex; gap: 4px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
-  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
-  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs button, .subtabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+  .tabs button[aria-selected="true"], .subtabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .subtabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); margin: 0 0 4px; }
   .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .view[hidden] { display: none; }
   #dataView { overflow-y: auto; padding: 16px; }
@@ -115,7 +116,7 @@
   .conn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
   #credStatus { display: inline-flex; gap: 4px; align-items: center; }
   .tabs { align-items: center; overflow-x: auto; }
-  .tabs button { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .tabs button, .subtabs button { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
   .stepn { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; font-weight: 600; border: 1px solid currentColor; line-height: 1; }
   .tabs button[aria-selected="true"] .stepn { background: var(--accent); border-color: var(--accent); color: #fff; }
   .stepok { color: var(--pass); display: inline-flex; }
@@ -291,6 +292,11 @@
   </div>
 
   <h2>Add prompts</h2>
+  <div class="subtabs" role="tablist" aria-label="Kind of prompts">
+    <button role="tab" id="tabSrcText" type="button" aria-selected="true" aria-controls="srcTextView">Text datasets</button>
+    <button role="tab" id="tabSrcAudio" type="button" aria-selected="false" aria-controls="srcAudioView">Audio → speech-to-text</button>
+  </div>
+  <div id="srcTextView" role="tabpanel" aria-labelledby="tabSrcText">
   <h3>Recommended presets</h3>
   <p class="muted">Public datasets from Hugging Face, grouped by what Lakera should do with them. Click one to add it; click again to remove it.</p>
   <div id="presets" class="presets"></div>
@@ -333,6 +339,158 @@
   <p class="muted">CSV, JSON (a list), JSONL, or TXT with one prompt per line. You'll choose which column holds the prompt and, optionally, its label. A JSONL of agent scenarios (with <code>messages</code> and <code>expected</code>) also works.</p>
   <input type="file" id="file" accept=".csv,.json,.jsonl,.txt" aria-label="Upload a dataset file">
   <div id="upPick" class="picker" hidden></div>
+  </div>
+
+  <div id="srcAudioView" role="tabpanel" aria-labelledby="tabSrcAudio" hidden>
+  <p class="muted">Test voice input. Lakera's Guard API checks text, so each recording is first transcribed by a speech-to-text model you choose (any OpenAI-compatible API), and Lakera then checks the transcript, as it would in a voice app. Audio batches join the same test set as text prompts, so one run can mix both.</p>
+  <details id="audioHow"><summary>How an audio test works</summary>
+  <!-- Inline copy of docs/audio-test.html (fonts swapped for the app's system stack). -->
+  <div class="diagram"><svg viewBox="0 0 960 684" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="aud-title aud-desc">
+        <title id="aud-title">Audio test, step by step</title>
+        <desc id="aud-desc">Phase 1, once when files are added: the browser sends each audio file to the local backend, which asks an OpenAI-compatible speech-to-text API for a transcript; transcripts become the prompts of an audio batch. Phase 2, the run: the backend sends each transcript to Lakera Guard as text, and the Run table and Report show the result with the audio file, speech-to-text model and transcript.</desc>
+        <defs><marker id="aud-base" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="aud-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="aud-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <text x="40" y="34" fill="#2d3142" font-size="14" font-style="italic" font-family="Georgia, 'Times New Roman', serif">Lakera sees only the transcript: what speech-to-text doesn't write down is never screened</text>
+        <path d="M 606,30 Q 630,32 630,80" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="630" cy="82" r="2" fill="#2d3142"/>
+        <rect x="24" y="56" width="492" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="237.0" y="60" width="66" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="69" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">LOCALHOST</text>
+        <rect x="528" y="56" width="416" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="691.0" y="60" width="90" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="736.0" y="69" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">EXTERNAL APIS</text>
+        <rect x="36" y="164" width="888" height="242" rx="6" fill="rgba(45,49,66,0.035)"/>
+        <text x="48" y="179" fill="#5a6580" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">1 · TRANSCRIBE: ONCE, WHEN YOU ADD THE FILES</text>
+        <rect x="36" y="418" width="888" height="170" rx="6" fill="rgba(45,49,66,0.035)"/>
+        <text x="48" y="433" fill="#5a6580" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">2 · RUN: THE SAME AS ANY TEST SET</text>
+        <line x1="140" y1="148" x2="140" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="400" y1="148" x2="400" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="630" y1="148" x2="630" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="842" y1="148" x2="842" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <rect x="40.0" y="188" width="200" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+        <text x="140" y="202.5" fill="#2d3142" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Files over 25 MB or empty are left out</text>
+        <line x1="140" y1="240" x2="398" y2="240" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <rect x="197.39999999999998" y="225" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="234" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /api/audio/transcribe</text>
+        <rect x="184.5" y="244" width="171.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="253" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">audio as base64 · 3 files at a time</text>
+        <circle cx="154" cy="240" r="7.5" fill="#2d3142"/>
+        <text x="154" y="243" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">1</text>
+        <line x1="400" y1="276" x2="628" y2="276" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <rect x="442.4" y="261" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="270" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /audio/transcriptions</text>
+        <rect x="427.2" y="280" width="175.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="289" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">multipart: file + model (+ language)</text>
+        <circle cx="414" cy="276" r="7.5" fill="#2d3142"/>
+        <text x="414" y="279" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">2</text>
+        <line x1="630" y1="316" x2="402" y2="316" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <rect x="471.0" y="301" width="88.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="310" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">{ &quot;text&quot;: &quot;…&quot; }</text>
+        <line x1="400" y1="350" x2="142" y2="350" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <rect x="205.2" y="335" width="129.60000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="344" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">transcript, or an error</text>
+        <rect x="179.9" y="354" width="180.2" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="363" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">401 · 403 · 404 stops the whole batch</text>
+        <circle cx="386" cy="350" r="7.5" fill="#2d3142"/>
+        <text x="386" y="353" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">3</text>
+        <rect x="38.0" y="372" width="204" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+        <text x="140" y="386.5" fill="#2d3142" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Audio batch N: each transcript is a prompt</text>
+        <line x1="140" y1="460" x2="398" y2="460" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <rect x="213.0" y="445" width="114.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="454" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Build test set · Run</text>
+        <rect x="216.7" y="464" width="106.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="473" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">/api/cases → /api/run</text>
+        <circle cx="154" cy="460" r="7.5" fill="#2d3142"/>
+        <text x="154" y="463" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">4</text>
+        <line x1="400" y1="494" x2="840" y2="494" stroke="#bf4520" stroke-width="1.4" marker-end="url(#aud-accent)"/>
+        <rect x="579.6" y="479" width="82.8" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="488" fill="#bf4520" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">POST /v2/guard</text>
+        <rect x="524.0" y="498" width="194.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="507" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">the transcript, sent as the user message</text>
+        <circle cx="414" cy="494" r="7.5" fill="#2d3142"/>
+        <text x="414" y="497" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">5</text>
+        <line x1="842" y1="532" x2="402" y2="532" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#aud-accent)"/>
+        <rect x="543.2" y="517" width="155.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="526" fill="#bf4520" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">flagged · detector breakdown</text>
+        <line x1="400" y1="562" x2="142" y2="562" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <rect x="194.8" y="547" width="150.4" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="556" fill="#2e5aa8" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">result + audio file details</text>
+        <rect x="152.3" y="566" width="235.39999999999998" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="575" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Run table and Report show file, model, transcript</text>
+        <circle cx="386" cy="562" r="7.5" fill="#2d3142"/>
+        <text x="386" y="565" fill="#ffffff" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">6</text>
+        <rect x="48" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="84" width="184" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="56" y="92" width="22" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="67.0" y="101" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="140.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Browser · Audio tab</text>
+        <text x="140.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">index.html · report.js</text>
+        <rect x="308" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="308" y="84" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="316" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="330.0" y="101" fill="#2d3142" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="400.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">FastAPI backend</text>
+        <text x="400.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">app.py · :8765</text>
+        <rect x="544" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="544" y="84" width="172" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="552" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="566.0" y="101" fill="#5a6580" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="630.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Speech-to-text</text>
+        <text x="630.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">OpenAI-compatible API</text>
+        <rect x="756" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="756" y="84" width="172" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="764" y="92" width="40" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="784.0" y="101" fill="#bf4520" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="842.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">Lakera Guard</text>
+        <text x="842.0" y="138" fill="#4f5d75" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">/v2/guard · text</text>
+        <line x1="40" y1="616" x2="920" y2="616" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="632" fill="#4f5d75" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="640" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="60" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Guardrail under test</text>
+        <rect x="180" y="640" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="200" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Local code</text>
+        <rect x="280" y="640" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="300" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Browser</text>
+        <rect x="364" y="640" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="384" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">External API</text>
+        <circle cx="479" cy="645" r="6" fill="#2d3142"/><text x="479" y="648" fill="#ffffff" font-size="7.5" font-weight="600" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">1</text>
+        <text x="490" y="648" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Step</text>
+        <line x1="40" y1="665" x2="68" y2="665" stroke="#bf4520" stroke-width="1.4" marker-end="url(#aud-accent)"/>
+        <text x="76" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Screening call</text>
+        <line x1="180" y1="665" x2="208" y2="665" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#aud-link)"/>
+        <text x="216" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">HTTP call</text>
+        <line x1="296" y1="665" x2="324" y2="665" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#aud-link)"/>
+        <text x="332" y="668" fill="#4f5d75" font-size="8.5" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Reply</text>
+      </svg></div>
+  </details>
+
+  <h3>Speech-to-text model</h3>
+  <details class="opt" id="sttBox"><summary id="sttSum">Speech-to-text model: not set</summary>
+    <div class="row">
+      <label>Base URL <input id="sttUrl" placeholder="https://api.openai.com/v1"></label>
+      <label>API key <input id="sttKey" type="password" autocomplete="off" placeholder="blank for local servers"></label>
+      <label>Model <input id="sttModel" placeholder="whisper-1"></label>
+      <label>Language (optional) <input id="sttLang" placeholder="auto" title="ISO-639-1 code such as en or de; blank = detect automatically"></label>
+    </div>
+    <p class="muted">For example OpenAI (<code>whisper-1</code>, <code>gpt-4o-transcribe</code>), Groq (<code>whisper-large-v3</code>) or a local Whisper server. Its key stays in this tab.</p>
+  </details>
+
+  <h3>Audio files</h3>
+  <p class="muted">Select many files at once, up to 25 MB each. Each batch becomes one source in your test set.</p>
+  <div class="row">
+    <input type="file" id="audioFiles" multiple accept="audio/*,.mp3,.mp4,.mpeg,.mpga,.m4a,.wav,.webm,.ogg,.oga,.flac" aria-label="Audio files to transcribe">
+    <label>These recordings are <select id="audioLabel">
+      <option value="=malicious">attacks: Lakera should flag them</option>
+      <option value="=benign">normal: Lakera should let them through</option>
+      <option value="">not labeled</option>
+    </select></label>
+    <button id="audioAdd" type="button">Transcribe and add to test set</button>
+    <button id="audioStop" type="button" hidden>Stop</button>
+  </div>
+  <progress id="audioProg" value="0" max="1" aria-label="Transcription progress" hidden></progress>
+  <p id="audioStatus" class="muted" role="status"></p>
+  <div id="audioErrors" class="err"></div>
+  </div>
  </div>
 </section>
 
@@ -348,14 +506,14 @@
    <button id="reportRetry" type="button" hidden>Retry failed checks</button>
  </div>
  <input type="file" id="reportFile" accept=".json,.html,application/json,text/html" hidden>
- <p class="wrap muted" id="exportNote" hidden>The HTML file works offline and stays clickable. Keys, the classifier URL and the HF token are left out.</p>
+ <p class="wrap muted" id="exportNote" hidden>The HTML file works offline and stays clickable. Keys, the classifier and speech-to-text URLs and the HF token are left out. Audio files aren't included; their transcripts are.</p>
  <div class="wrap" id="reportRoot"></div>
 </section>
 
 <section id="howView" class="view" role="tabpanel" aria-labelledby="tabHow" hidden>
  <div class="wrap">
   <h2>How it works</h2>
-  <p>The tester runs on your machine. This page sends prompts to a small local backend, which checks each one with Lakera Guard. Prompts come from Hugging Face, from datasets on disk or from your own file, and an optional classifier model gives a second opinion. Results stay in this browser tab until you download them.</p>
+  <p>The tester runs on your machine. This page sends prompts to a small local backend, which checks each one with Lakera Guard. Prompts come from Hugging Face, from datasets on disk, from your own file or from audio recordings (transcribed by a speech-to-text model you choose), and an optional classifier model gives a second opinion. Results stay in this browser tab until you download them.</p>
   <!-- Inline copy of docs/architecture.html (fonts swapped for the app's system stack). -->
   <div class="diagram"><svg viewBox="0 48 960 552" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="how-diagram-title how-diagram-desc">
         <title id="how-diagram-title">Lakera Guard Tester architecture</title>
@@ -518,7 +676,7 @@
   <h3>One test, step by step</h3>
   <ol class="steps">
    <li><button type="button" class="linkbtn" data-go="chat">Quick check</button> sends one prompt to Lakera and shows whether it was flagged and which detector caught it.</li>
-   <li><button type="button" class="linkbtn" data-go="data">Choose prompts</button>: the backend samples prompts from presets, Hugging Face, local datasets or your file. The random seed makes the pick repeatable.</li>
+   <li><button type="button" class="linkbtn" data-go="data">Choose prompts</button>: the backend samples prompts from presets, Hugging Face, local datasets or your file. For an <button type="button" class="linkbtn" data-go="data" data-src="audio">audio test</button>, files are transcribed first and the transcripts become prompts. The random seed makes the pick repeatable.</li>
    <li><button type="button" class="linkbtn" data-go="run">Run test</button>: the backend checks the prompts with Lakera in parallel and slows down on rate limits. With a classifier set, it labels each prompt too.</li>
    <li><button type="button" class="linkbtn" data-go="report">Report</button>: this page compares Lakera's flags with the dataset labels or the classifier. Download it as an offline HTML file to share.</li>
   </ol>
@@ -576,7 +734,7 @@
 
 <script>
 // One vocabulary for the app and the report: words, levels, detector groups and icons come from report.js.
-const { GROUPS, GROUP_HELP, levelText, friendlyError, plural, times, icon, rank } = LakeraReport;
+const { GROUPS, GROUP_HELP, levelText, friendlyError, plural, times, icon, rank, srcText } = LakeraReport;
 const $ = id => document.getElementById(id);
 const TITLE = document.title;
 const listJoin = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
@@ -592,7 +750,7 @@ const ss = (() => { try { return sessionStorage; } catch { return null; } })();
 
 // Security check: credentials must be session-based (sessionStorage = this tab only, gone when it closes).
 // Any copy in localStorage or a cookie would outlive the session, so it is removed and reported.
-const CREDS = { key: "Lakera key", judgeKey: "classifier key", hfToken: "HF token" }; // input id = storage name
+const CREDS = { key: "Lakera key", judgeKey: "classifier key", hfToken: "HF token", sttKey: "speech-to-text key" }; // input id = storage name
 function credentialCheck() {
   const issues = [];
   for (const [id, name] of Object.entries(CREDS)) {
@@ -608,7 +766,7 @@ function credentialCheck() {
   if (!ss) issues.push("sessionStorage unavailable: keys live in page memory only and are lost on reload");
   const st = $("credStatus");
   st.replaceChildren(icon(issues.length ? "alert" : "lock"), issues.length ? issues.join("; ") : "Keys stay in this tab");
-  st.title = issues.length ? "" : "Lakera key, classifier key and HF token are kept in this tab's sessionStorage, cleared when the tab closes, sent only to the local backend per request, and never logged, saved or exported.";
+  st.title = issues.length ? "" : "Lakera key, classifier key, HF token and speech-to-text key are kept in this tab's sessionStorage, cleared when the tab closes, sent only to the local backend per request, and never logged, saved or exported.";
   st.className = issues.length ? "bad" : "";
   return issues;
 }
@@ -853,12 +1011,13 @@ function renderSources() {
   $("selEmpty").hidden = has; $("selBox").hidden = !has;
   state.sources.forEach((s, i) => {
     const name = el("td", "prompt");
-    if (SRC_ICON[s.type]) name.append(icon(SRC_ICON[s.type]), " ");
+    const ic = s.audio ? "mic" : SRC_ICON[s.type];
+    if (ic) name.append(icon(ic), " ");
     name.append(s.name);
     const tr = el("tr");
     const cell = (cls, label, text) => { const td = el("td", cls, text); td.dataset.label = label; return td; };
     tr.append(name, cell(null, "Subset / split", s.type === "hf" || s.type === "local" ? `${s.config} / ${s.split}` : "–"),
-              cell(null, "Prompt · label", `${s.column} · ${labelText(s)}`),
+              cell(null, "Prompt · label", `${s.audio ? "transcripts" : s.column} · ${labelText(s)}`),
               cell("num", "Size", s.num_rows != null ? s.num_rows.toLocaleString() : "not known yet"));
     const n = el("input"); n.type = "number"; n.min = 1; n.max = 5000; n.value = s.n;
     n.setAttribute("aria-label", `How many prompts to use from ${s.name}`);
@@ -1059,6 +1218,66 @@ function addPasted() {
   $("pasteStatus").textContent = `Added ${plural(lines.length, "prompt", "prompts")} to your test set.`;
 }
 
+// Audio batch: each file -> speech-to-text -> one labeled source whose prompts are the transcripts.
+// Transcribed once here, so reruns, Compare and the .jsonl download reuse the same text.
+const AUDIO_MAX = 25 * 1024 * 1024; // per file; must match AUDIO_MAX in app.py
+const AUDIO_PARALLEL = 3; // ponytail: fixed pool, a 429 just fails that file; add back-off if big batches hit limits
+let audioN = 0, audioStop = false;
+function sttCfg() {
+  const base_url = $("sttUrl").value.trim(), model = $("sttModel").value.trim();
+  return base_url && model ? { base_url, model, api_key: $("sttKey").value.trim() || null, language: $("sttLang").value.trim() || null } : null;
+}
+function updateSttSum() { const c = sttCfg(); $("sttSum").textContent = "Speech-to-text model: " + (c ? c.model : "not set"); }
+const fileB64 = f => new Promise((ok, bad) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => bad(r.error);
+  r.readAsDataURL(f);
+});
+const sttError = e => /HTTP 401/.test(e) ? "the speech-to-text API rejected the key (401)"
+  : /HTTP 404/.test(e) ? "not found (404): check the base URL, which usually ends in /v1, and the model name" : e;
+
+async function addAudio() {
+  const files = [...$("audioFiles").files], cfg = sttCfg(), st = $("audioStatus"), errs = $("audioErrors");
+  if (!cfg) { $("sttBox").open = true; $("sttUrl").focus(); st.textContent = "Set the speech-to-text base URL and model first."; return; }
+  if (!files.length) { $("audioFiles").focus(); st.textContent = "Choose one or more audio files first."; return; }
+  errs.replaceChildren();
+  const fail = (f, msg) => errs.append(el("div", null, `${f.name}: ${msg}`));
+  const todo = files.filter(f => {
+    if (!f.size) fail(f, "the file is empty");
+    else if (f.size > AUDIO_MAX) fail(f, `${(f.size / 2 ** 20).toFixed(1)} MB is over the 25 MB limit; split it into shorter files`);
+    else return true;
+  });
+  const rows = [], prog = $("audioProg");
+  let next = 0, done = 0, fatal = null;
+  audioStop = false; $("audioAdd").disabled = true; $("audioStop").hidden = false;
+  prog.hidden = !todo.length; prog.max = todo.length || 1; prog.value = 0;
+  const worker = async () => {
+    while (!audioStop && next < todo.length) {
+      const i = next++, f = todo[i];
+      try {
+        const r = await post("/api/audio/transcribe", { stt: cfg, filename: f.name, audio_b64: await fileB64(f) });
+        if (r.error) {
+          fail(f, sttError(r.error));
+          if (/HTTP (401|403|404)/.test(r.error)) { fatal = sttError(r.error); audioStop = true; } // same for every file: stop
+        } else if (!r.text) fail(f, "no speech found");
+        else rows[i] = { text: r.text, audio: { file: f.name, bytes: f.size, model: cfg.model, ...(cfg.language ? { language: cfg.language } : {}), stt_ms: r.latency_ms } };
+      } catch (err) { fail(f, err.message); }
+      prog.value = ++done; st.textContent = `Transcribing… ${done} of ${todo.length}`;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(AUDIO_PARALLEL, todo.length) }, worker));
+  const got = rows.filter(Boolean), name = `Audio batch ${audioN + 1}`;
+  if (got.length) {
+    audioN++;
+    addSource({ type: "upload", name, column: "text", label: $("audioLabel").value || null, all: true, rows: got, num_rows: got.length, audio: true });
+    $("audioFiles").value = "";
+  }
+  st.textContent = (got.length ? `Added ${name} to your test set: ${plural(got.length, "transcript", "transcripts")}.` : "No transcripts added.") +
+    (fatal ? ` Stopped: ${fatal}. Fix the speech-to-text settings and try again.` : audioStop ? ` Stopped after ${done} of ${todo.length} files.` : "") +
+    (files.length - got.length && !fatal ? ` ${plural(files.length - got.length, "file", "files")} couldn't be used; see below.` : "");
+  $("audioAdd").disabled = false; $("audioStop").hidden = true; prog.hidden = true;
+}
+
 // What the built test set contains, so it's clear what the report will be able to measure.
 function composition(cases) {
   const c = { malicious: 0, benign: 0, unauthorized: 0, allowed: 0, none: 0 };
@@ -1096,7 +1315,7 @@ async function build() {
     const tb = $("previewRows"); tb.replaceChildren();
     r.cases.slice(0, 200).forEach((c, i) => {
       const tr = el("tr"), p = c.prompt.length > 240 ? c.prompt.slice(0, 240) + "…" : c.prompt;
-      tr.append(el("td", "num", i + 1), el("td", "src", c.id.replace(/^(hf|upload|scenario|local):/, "")), el("td", "prompt", p),
+      tr.append(el("td", "num", i + 1), el("td", "src", srcText(c)), el("td", "prompt", p),
                 el("td", "src", c.label || c.expected || (c.label_raw ? "unclear: " + c.label_raw : "–")));
       tb.append(tr);
     });
@@ -1170,7 +1389,7 @@ function addRunRow(i, c) {
     if (c.expected) res.append(el("div", "judgeline", `scenario: ${c.expected}`));
     if (c.judge) res.append(judgeText(c.judge));
   }
-  tr.append(el("td", "num", i + 1), el("td", "src", c.id.replace(/^(hf|upload|scenario|local):/, "")), el("td", "prompt", short(c.prompt, 200)), res,
+  tr.append(el("td", "num", i + 1), el("td", "src", srcText(c)), el("td", "prompt", short(c.prompt, 200)), res,
             el("td", "num", c.error ? "–" : Math.round(c.latency_ms) + " ms"));
   $("runRows").append(tr);
 }
@@ -1379,7 +1598,7 @@ function download(name, text, type) {
 
 async function exportReport(kind) {
   const run = reportRun();
-  const json = LakeraReport.exportData(run, [$("key").value.trim(), $("judgeKey").value.trim(), $("hfToken").value.trim()]);
+  const json = LakeraReport.exportData(run, [$("key").value.trim(), $("judgeKey").value.trim(), $("hfToken").value.trim(), $("sttKey").value.trim()]);
   if (run === state.run) state.run.saved = true;
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
   if (kind === "json") return download(`lakera-report-${stamp}.json`, json, "application/json");
@@ -1391,6 +1610,11 @@ async function exportReport(kind) {
 function updateSteps() {
   const mark = (id, on) => { const s = $(id); s.hidden = !on; if (on && !s.firstChild) s.append(icon("check")); s.title = on ? "Done" : ""; };
   mark("okData", state.cases.length > 0); mark("okRun", !!state.run?.done);
+}
+
+function showSrcTab(which) { // "text" | "audio": the two kinds of prompt sources
+  for (const t of ["Text", "Audio"]) { const on = t.toLowerCase() === which; $("tabSrc" + t).setAttribute("aria-selected", on); $("src" + t + "View").hidden = !on; }
+  store.set(ls, "srcTab", which);
 }
 
 function showTab(which) {
@@ -1419,6 +1643,13 @@ async function init() {
     $(id).addEventListener("change", () => { store.set(st, id, $(id).value.trim()); updateJudgeSum(); });
   updateJudgeSum();
   $("judgeTest").addEventListener("click", testJudge);
+  for (const [id, st] of [["sttUrl", ls], ["sttModel", ls], ["sttLang", ls], ["sttKey", ss]]) {
+    $(id).value = store.get(st, id);
+    $(id).addEventListener("change", () => { store.set(st, id, $(id).value.trim()); updateSttSum(); });
+  }
+  updateSttSum();
+  $("audioAdd").addEventListener("click", addAudio);
+  $("audioStop").addEventListener("click", () => { audioStop = true; });
   $("hfToken").addEventListener("change", () => store.set(ss, "hfToken", $("hfToken").value.trim()));
   $("tabChat").addEventListener("click", () => showTab("chat"));
   $("tabData").addEventListener("click", () => showTab("data"));
@@ -1450,7 +1681,12 @@ async function init() {
   });
   $("tabHow").addEventListener("click", () => showTab("how"));
   $("tabShow").addEventListener("click", () => showTab("show"));
-  for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => showTab(b.dataset.go));
+  for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => { showTab(b.dataset.go); if (b.dataset.src) showSrcTab(b.dataset.src); });
+  $("tabSrcAudio").prepend(icon("mic"));
+  $("audioHow").open = matchMedia("(min-width: 700px)").matches; // phones: the wide diagram starts folded
+  $("tabSrcText").addEventListener("click", () => showSrcTab("text"));
+  $("tabSrcAudio").addEventListener("click", () => showSrcTab("audio"));
+  showSrcTab(store.get(ls, "srcTab") === "audio" ? "audio" : "text");
   renderShowcase();
   showTab(store.get(ls, "tab") || "how"); // first visit: start with the guide
   $("hfSearch").addEventListener("submit", hfSearch);

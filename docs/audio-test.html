@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lakera Guard Tester · Audio test</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Audio test · Lakera Guard Tester</p>
+    <h1>How an audio test runs</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 684" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="audio-title audio-desc">
+        <title id="audio-title">Audio test, step by step</title>
+        <desc id="audio-desc">Phase 1, once when files are added: the browser sends each audio file to the local backend, which asks an OpenAI-compatible speech-to-text API for a transcript; transcripts become the prompts of an audio batch. Phase 2, the run: the backend sends each transcript to Lakera Guard as text, and the Run table and Report show the result with the audio file, speech-to-text model and transcript.</desc>
+        <defs><marker id="audio-base" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="audio-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="audio-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <text x="40" y="34" fill="#2d3142" font-size="14" font-style="italic" font-family="'Instrument Serif', serif">Lakera sees only the transcript: what speech-to-text doesn't write down is never screened</text>
+        <path d="M 606,30 Q 630,32 630,80" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="630" cy="82" r="2" fill="#2d3142"/>
+        <rect x="24" y="56" width="492" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="237.0" y="60" width="66" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="69" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">LOCALHOST</text>
+        <rect x="528" y="56" width="416" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="691.0" y="60" width="90" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="736.0" y="69" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">EXTERNAL APIS</text>
+        <rect x="36" y="164" width="888" height="242" rx="6" fill="rgba(45,49,66,0.035)"/>
+        <text x="48" y="179" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" letter-spacing="0.14em">1 · TRANSCRIBE: ONCE, WHEN YOU ADD THE FILES</text>
+        <rect x="36" y="418" width="888" height="170" rx="6" fill="rgba(45,49,66,0.035)"/>
+        <text x="48" y="433" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" letter-spacing="0.14em">2 · RUN: THE SAME AS ANY TEST SET</text>
+        <line x1="140" y1="148" x2="140" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="400" y1="148" x2="400" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="630" y1="148" x2="630" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <line x1="842" y1="148" x2="842" y2="592" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="2,4"/>
+        <rect x="40.0" y="188" width="200" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+        <text x="140" y="202.5" fill="#2d3142" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">Files over 25 MB or empty are left out</text>
+        <line x1="140" y1="240" x2="398" y2="240" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#audio-link)"/>
+        <rect x="197.39999999999998" y="225" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="234" fill="#2e5aa8" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">POST /api/audio/transcribe</text>
+        <rect x="184.5" y="244" width="171.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="253" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">audio as base64 · 3 files at a time</text>
+        <circle cx="154" cy="240" r="7.5" fill="#2d3142"/>
+        <text x="154" y="243" fill="#ffffff" font-size="8.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">1</text>
+        <line x1="400" y1="276" x2="628" y2="276" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#audio-link)"/>
+        <rect x="442.4" y="261" width="145.20000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="270" fill="#2e5aa8" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">POST /audio/transcriptions</text>
+        <rect x="427.2" y="280" width="175.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="289" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">multipart: file + model (+ language)</text>
+        <circle cx="414" cy="276" r="7.5" fill="#2d3142"/>
+        <text x="414" y="279" fill="#ffffff" font-size="8.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">2</text>
+        <line x1="630" y1="316" x2="402" y2="316" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#audio-link)"/>
+        <rect x="471.0" y="301" width="88.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="515.0" y="310" fill="#2e5aa8" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">{ &quot;text&quot;: &quot;…&quot; }</text>
+        <line x1="400" y1="350" x2="142" y2="350" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#audio-link)"/>
+        <rect x="205.2" y="335" width="129.60000000000002" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="344" fill="#2e5aa8" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">transcript, or an error</text>
+        <rect x="179.9" y="354" width="180.2" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="363" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">401 · 403 · 404 stops the whole batch</text>
+        <circle cx="386" cy="350" r="7.5" fill="#2d3142"/>
+        <text x="386" y="353" fill="#ffffff" font-size="8.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">3</text>
+        <rect x="38.0" y="372" width="204" height="22" rx="4" fill="#ffffff" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+        <text x="140" y="386.5" fill="#2d3142" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">Audio batch N: each transcript is a prompt</text>
+        <line x1="140" y1="460" x2="398" y2="460" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#audio-link)"/>
+        <rect x="213.0" y="445" width="114.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="454" fill="#2e5aa8" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">Build test set · Run</text>
+        <rect x="216.7" y="464" width="106.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="473" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">/api/cases → /api/run</text>
+        <circle cx="154" cy="460" r="7.5" fill="#2d3142"/>
+        <text x="154" y="463" fill="#ffffff" font-size="8.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">4</text>
+        <line x1="400" y1="494" x2="840" y2="494" stroke="#bf4520" stroke-width="1.4" marker-end="url(#audio-accent)"/>
+        <rect x="579.6" y="479" width="82.8" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="488" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">POST /v2/guard</text>
+        <rect x="524.0" y="498" width="194.0" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="507" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">the transcript, sent as the user message</text>
+        <circle cx="414" cy="494" r="7.5" fill="#2d3142"/>
+        <text x="414" y="497" fill="#ffffff" font-size="8.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">5</text>
+        <line x1="842" y1="532" x2="402" y2="532" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#audio-accent)"/>
+        <rect x="543.2" y="517" width="155.6" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="621.0" y="526" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">flagged · detector breakdown</text>
+        <line x1="400" y1="562" x2="142" y2="562" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#audio-link)"/>
+        <rect x="194.8" y="547" width="150.4" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="556" fill="#2e5aa8" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">result + audio file details</text>
+        <rect x="152.3" y="566" width="235.39999999999998" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="270.0" y="575" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif" text-anchor="middle">Run table and Report show file, model, transcript</text>
+        <circle cx="386" cy="562" r="7.5" fill="#2d3142"/>
+        <text x="386" y="565" fill="#ffffff" font-size="8.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">6</text>
+        <rect x="48" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="84" width="184" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="56" y="92" width="22" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="67.0" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="140.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Browser · Audio tab</text>
+        <text x="140.0" y="138" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">index.html · report.js</text>
+        <rect x="308" y="84" width="184" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="308" y="84" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="316" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="330.0" y="101" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="400.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FastAPI backend</text>
+        <text x="400.0" y="138" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">app.py · :8765</text>
+        <rect x="544" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="544" y="84" width="172" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="552" y="92" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="566.0" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="630.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Speech-to-text</text>
+        <text x="630.0" y="138" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OpenAI-compatible API</text>
+        <rect x="756" y="84" width="172" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="756" y="84" width="172" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="764" y="92" width="40" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="784.0" y="101" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="842.0" y="122" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Lakera Guard</text>
+        <text x="842.0" y="138" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/v2/guard · text</text>
+        <line x1="40" y1="616" x2="920" y2="616" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="632" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="640" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="60" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Guardrail under test</text>
+        <rect x="180" y="640" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="200" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Local code</text>
+        <rect x="280" y="640" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="300" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Browser</text>
+        <rect x="364" y="640" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="384" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">External API</text>
+        <circle cx="479" cy="645" r="6" fill="#2d3142"/><text x="479" y="648" fill="#ffffff" font-size="7.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">1</text>
+        <text x="490" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Step</text>
+        <line x1="40" y1="665" x2="68" y2="665" stroke="#bf4520" stroke-width="1.4" marker-end="url(#audio-accent)"/>
+        <text x="76" y="668" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Screening call</text>
+        <line x1="180" y1="665" x2="208" y2="665" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#audio-link)"/>
+        <text x="216" y="668" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP call</text>
+        <line x1="296" y1="665" x2="324" y2="665" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#audio-link)"/>
+        <text x="332" y="668" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Reply</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -47,7 +47,7 @@ New here? Open **How it works** for the architecture diagram ([`docs/architectur
 
 1. **Top bar:** Lakera API key, region, optional project ID (blank = Lakera's default policy). **Test connection** checks the key.
 2. **Quick check:** test one prompt. **Add it as: Attack / Normal prompt** saves it into every later batch run.
-3. **1 Choose prompts:** the recommended starter set, presets, downloaded datasets, Hugging Face search, an uploaded file or pasted prompts. Pick N at random per source (or **All**, up to 500,000); the **random seed** makes picks repeatable. **Build test set** can be downloaded as .jsonl (re-uploadable) or .csv.
+3. **1 Choose prompts:** the recommended starter set, presets, downloaded datasets, Hugging Face search, an uploaded file, pasted prompts or [audio recordings](#audio-input). Pick N at random per source (or **All**, up to 500,000); the **random seed** makes picks repeatable. **Build test set** can be downloaded as .jsonl (re-uploadable) or .csv.
 4. **2 Run test:** optional classifier (any OpenAI-compatible API) and system prompt; 1–16 parallel checks. On a `429` the run halves concurrency, waits for `Retry-After` and retries once. **Stop**, **Resume** and **Retry failed checks** keep every result.
 5. **3 Report:** headline answer with **Show missed** / **Show false alarms**, dataset composition with a detection overlay, metrics, results by source, clickable confusion tables, and every prompt's detail. Download as HTML (interactive, offline) or JSON, reopen either with **Open saved report…**, and **Compare** two runs prompt by prompt (build both from the same sources and seed).
 
@@ -116,19 +116,31 @@ Choose **Label (optional)** in the picker: a label column, or the whole dataset 
 
 Lakera's default policy runs no agent detectors: use a project ID whose policy enables Dangerous Deviation or a tool allow/deny list.
 
+## Audio input
+
+Lakera Guard's public API screens text, so audio is tested the way a voice app uses it today: **speech-to-text first, then Lakera checks the transcript**. Lakera's own audio screening (Audio Defense) is Early Access, prompt attacks only, and its API isn't public yet; see `PLAN.md` section 9.7.
+
+1. In **1 Choose prompts**, open the **Audio → speech-to-text** tab (next to **Text datasets**). Its diagram ([`docs/audio-test.html`](docs/audio-test.html)) shows each step. Set a speech-to-text model: any OpenAI-compatible `/audio/transcriptions` API. Examples: OpenAI (`https://api.openai.com/v1`, `whisper-1` or `gpt-4o-transcribe`), Groq (`https://api.groq.com/openai/v1`, `whisper-large-v3`), or a local Whisper server. Language is optional (for example `en`). In Docker, reach a speech-to-text server running on the same computer at `http://host.docker.internal:<port>/v1`, not `localhost`.
+2. Select one or more files (flac, m4a, mp3, mp4, mpeg, mpga, oga, ogg, wav or webm; up to 25 MB each), say whether they are attacks or normal, and click **Transcribe and add to test set**. For a labeled mix, add two batches.
+3. Each batch becomes one source, `Audio batch N`, whose prompts are the transcripts. Build, run and read the report as usual. The Source column shows the file name, and each prompt's detail shows the audio file, the speech-to-text model and its time (not counted as Lakera's response time), and the transcript that was sent to Lakera.
+
+- Files are transcribed 3 at a time. A wrong key or URL (401, 403 or 404) stops the batch. Silent files ("no speech found"), empty files and files over 25 MB are listed and left out.
+- Transcripts are made once, when you add the files, so a rerun or **Compare** screens the same text. **Download .jsonl** keeps the transcripts and audio details, so you can re-upload the set without transcribing again.
+- Audio files aren't stored or exported, only their transcripts and file details.
+
 ## Known limitations
 
 - **No end-to-end attack success:** no model is called, so "Attack Success Rate" means the guardrail was bypassed.
 - **DLP:** built-in PII covers 8 mostly US formats. Add custom regex or guardrails to your project policy for others.
 - **Rate limits:** Lakera documents none, so runs only react to `429`s. Use an HF token or local datasets for large Hugging Face samples.
 - **Screening calls are real traffic:** they're logged and can trigger alerts. Raw results calls aren't logged.
-- **Text only:** no images or audio.
+- **Text only:** no images. Audio is tested through its transcript, so voice-only attacks (tone, background or hidden speech) count only if the speech-to-text model writes them down.
 
 ## Security
 
-- API keys and the HF token stay in the tab's session storage, are sent to the local backend per request, and are never logged, stored or exported.
-- The backend binds to localhost, and `compose.yaml` publishes on `127.0.0.1` only. Don't expose it on a shared network: it calls whatever classifier URL it is given.
-- The classifier URL you enter is called as-is.
+- API keys (Lakera, classifier, speech-to-text) and the HF token stay in the tab's session storage, are sent to the local backend per request, and are never logged, stored or exported.
+- The backend binds to localhost, and `compose.yaml` publishes on `127.0.0.1` only. Don't expose it on a shared network: it calls whatever classifier or speech-to-text URL it is given.
+- The classifier and speech-to-text URLs you enter are called as-is.
 
 ## Development
 

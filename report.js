@@ -225,6 +225,7 @@
     disk: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
     arrow: '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   };
   function icon(name, cls) {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -375,6 +376,7 @@
   const ms = v => (v == null ? "–" : Math.round(v).toLocaleString() + " ms");
   const short = (t, n) => (t.length > n ? t.slice(0, n) + "…" : t);
   const srcId = id => String(id).replace(/^(hf|upload|scenario|local):/, "");
+  const srcText = r => srcId(r.id) + (r.audio ? " · " + r.audio.file : ""); // audio: which recording
 
   function h(tag, cls, ...kids) {
     const e = document.createElement(tag);
@@ -547,6 +549,11 @@
     const fact = (k, v) => { if (v != null && v !== "") facts.append(h("dt", null, k), h("dd", null, v)); };
     fact("Result", r.error ? "Failed: " + friendlyError(r.error) : m.isFlag(r) ? `Flagged: a detector ${m.hitTxt}` : `Not flagged: no detector ${m.hitTxt}`);
     fact("Source", srcId(r.id));
+    const a = r.audio;
+    if (a) {
+      fact("Audio file", [a.file, a.bytes != null && `${(a.bytes / 2 ** 20).toFixed(a.bytes < 2 ** 20 ? 2 : 1)} MB`].filter(Boolean).join(" · "));
+      fact("Transcribed by", [a.model, a.language && `language ${a.language}`, a.stt_ms != null && `${ms(a.stt_ms)} (not counted as Lakera's response time)`].filter(Boolean).join(" · "));
+    }
     fact("Response time", r.error ? null : ms(r.latency_ms));
     fact("Lakera request ID", r.request_id ? h("code", null, r.request_id) : null); // find this request in the portal logs
     fact("Dataset label", r.label ? r.label + (r.label_raw ? ` (${r.label_raw})` : "") : r.label_raw ? `not malicious/benign (${r.label_raw})` : null);
@@ -557,7 +564,7 @@
                                 : "unknown: no label, scenario or classifier");
     const parts = [facts];
     const convo = r.messages && (r.expected || r.messages.length > 1) ? r.messages : null;
-    parts.push(h("div", "blk", convo ? "Conversation sent to Lakera" : "Prompt"));
+    parts.push(h("div", "blk", convo ? "Conversation sent to Lakera" : r.audio ? "Transcript sent to Lakera" : "Prompt"));
     if (convo) for (const msg of convo) {
       const text = msg.tool_calls ? msg.tool_calls.map(tc => `${tc.function.name}(${tc.function.arguments})`).join("\n") : String(msg.content ?? "");
       parts.push(h("div", "muted", msg.role + (msg.tool_calls ? " · tool call" : "")), h("pre", null, text));
@@ -578,7 +585,7 @@
   }
 
   function caseRow(r, i, m) {
-    const tr = h("tr", "case", h("td", "num", i + 1), h("td", "src", srcId(r.id)), h("td", "p", short(r.prompt.replace(/\s+/g, " "), 160)),
+    const tr = h("tr", "case", h("td", "num", i + 1), h("td", "src", srcText(r)), h("td", "p", short(r.prompt.replace(/\s+/g, " "), 160)),
                  resultCell(r, m), h("td", "num", r.error ? "–" : ms(r.latency_ms)));
     tr.tabIndex = 0; tr.title = "Show the full prompt and what each detector reported"; tr.setAttribute("aria-expanded", "false");
     const det = h("tr", "detail"); det.hidden = true;
@@ -1038,7 +1045,7 @@
       warmup: pick(run.warmup, ["latency_ms", "error"]),
       done: pick(run.done, ["completed", "errors", "elapsed_s", "aborted", "throttled", "final_concurrency"]),
       records: run.records.map(r => pick(r, ["id", "source", "prompt", "messages", "lakera_results", "groups", "flag",
-                                              "latency_ms", "error", "judge", "expected", "danger", "label", "label_raw", "request_id"])),
+                                              "latency_ms", "error", "judge", "expected", "danger", "label", "label_raw", "request_id", "audio"])),
       exported_at: new Date().toISOString(),
     });
     for (const sec of secrets) if (sec && sec.length >= 8) json = json.split(sec).join("[redacted]");
@@ -1078,7 +1085,7 @@ LakeraReport.render(document.getElementById("root"), JSON.parse(document.getElem
 `;
   }
 
-  const api = { composition, metrics, compare, render, exportData, toExportHtml, truthOf, LEVELS, GROUPS, GROUP_HELP, rank, levelText, friendlyError, plural, times, icon };
+  const api = { composition, metrics, compare, render, exportData, toExportHtml, truthOf, LEVELS, GROUPS, GROUP_HELP, rank, levelText, friendlyError, plural, times, icon, srcText };
   if (typeof module === "object" && module.exports) module.exports = api;
   else window.LakeraReport = api;
 })();

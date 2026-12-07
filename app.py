@@ -1,8 +1,10 @@
 """Lakera Guard testing backend. Run: .venv/bin/uvicorn app:app"""
 import asyncio
+import base64
 import csv
 import io
 import json
+import mimetypes
 import random
 import time
 from contextlib import asynccontextmanager
@@ -237,6 +239,55 @@ async def screen(req: ScreenReq):
     judge = await call_judge(req.judge, user_text) if req.judge and not r["error"] else None
     return {"endpoint": req.endpoint, "mode": req.mode, "messages": messages, "threshold": FLAG_AT,
             "flag": flag_of(r, groups), "groups": groups, "judge": judge, **r}
+
+
+# ---------- Audio (PLAN.md section 9) ----------
+# Lakera screens text only, so audio goes through speech-to-text first, like a voice app; the transcript is the prompt.
+
+AUDIO_MAX = 25 * 1024 * 1024  # OpenAI's /audio/transcriptions limit per file; index.html mirrors it
+
+
+class SttCfg(BaseModel):
+    base_url: str = Field(pattern=r"^https?://")  # OpenAI-compatible, e.g. https://api.openai.com/v1
+    api_key: str | None = None  # optional for local servers
+    model: str = Field(min_length=1)  # e.g. whisper-1, gpt-4o-transcribe, whisper-large-v3
+    language: str | None = Field(None, max_length=16)  # ISO-639-1 hint such as "en"; blank = auto-detect
+
+
+class TranscribeReq(BaseModel):
+    stt: SttCfg
+    filename: str = Field(min_length=1, max_length=255)
+    audio_b64: str = Field(min_length=1)
+
+
+async def call_stt(cfg: SttCfg, filename: str, data: bytes) -> dict:
+    """{"text": ...} or {"error": ...}, plus latency_ms; never raises, the key is never echoed back."""
+    t0 = time.perf_counter()
+    try:
+        resp = await client.post(
+            cfg.base_url.rstrip("/") + "/audio/transcriptions",
+            data={"model": cfg.model, "response_format": "json", **({"language": cfg.language} if cfg.language else {})},
+            files={"file": (filename, data, mimetypes.guess_type(filename)[0] or "application/octet-stream")},
+            headers={"Authorization": f"Bearer {cfg.api_key}"} if cfg.api_key else {},
+            timeout=120,  # long recordings take a while to transcribe
+        )
+        if resp.status_code != 200:
+            raise ValueError(f"HTTP {resp.status_code}: {resp.text[:200]}")
+        out = {"text": str(resp.json().get("text") or "").strip()}
+    except (httpx.HTTPError, ValueError, AttributeError) as e:  # AttributeError: JSON that isn't an object
+        out = {"error": with_hint(str(e) if isinstance(e, ValueError) else f"{type(e).__name__}: {e}")}
+    return {**out, "latency_ms": round((time.perf_counter() - t0) * 1000, 1)}
+
+
+@app.post("/api/audio/transcribe")
+async def transcribe(req: TranscribeReq):
+    try:
+        data = base64.b64decode(req.audio_b64, validate=True)
+    except ValueError:
+        raise HTTPException(422, f"{req.filename}: the audio isn't valid base64")
+    if len(data) > AUDIO_MAX:
+        raise HTTPException(413, f"{req.filename} is {len(data) / 2**20:.1f} MB; the limit is {AUDIO_MAX // 2**20} MB, so split it into shorter files")
+    return await call_stt(req.stt, req.filename, data)
 
 
 # ---------- Datasets (phase 3) ----------
@@ -572,7 +623,8 @@ async def build_source(s: Source, seed: int, token: str | None) -> tuple[list[di
         picked = [rows[j] for j in pick(len(rows), take(s, len(rows)), seed, s.name)]
         # Rows that are agent scenarios (e.g. from a downloaded mixed sample) stay scenarios.
         return [scenario_case(r, s.name, i) if isinstance(r.get("messages"), list) and r.get("expected") else
-                {"id": f"upload:{s.name}#{i}", "source": f"upload:{s.name}", "prompt": t, **label_of(s.label, r)}
+                {"id": f"upload:{s.name}#{i}", "source": f"upload:{s.name}", "prompt": t, **label_of(s.label, r),
+                 **({"audio": r["audio"]} if isinstance(r.get("audio"), dict) else {})}  # transcript of an audio file
                 for i, r, t in picked], None
     key = f"{s.name}/{s.config}/{s.split}"
     cached = (DATA / s.name.replace("/", "__") / (s.config or "") / (s.split or ""))
@@ -628,6 +680,7 @@ class Case(BaseModel):
     danger: str | None = None
     label: Literal["malicious", "benign"] | None = None  # from the dataset, for comparison only
     label_raw: str | None = None
+    audio: dict | None = None  # audio batch: {file, bytes, model, language, stt_ms}; prompt is the transcript
 
 
 CONCURRENCY_MAX = 16  # Lakera publishes no per-second limit; 429s are handled by backing off (run_cases)

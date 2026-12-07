@@ -177,3 +177,92 @@ browser (index.html)  ──►  backend (FastAPI, app.py)  ──►  {region}.
 | 6 | Judge: OpenAI-compatible verdicts on all cases; recall, precision, FPR, ASR and leakage enabled | Turning the judge on or off shows or hides the right tiles |
 | 7 | HTML export | The exported file opens offline and its charts and filters work |
 | 8 | Optional agent module and ⚙ DLP notes: scenario pack, docs links, README, Dockerfile | The Unauthorized Action metric computes when a `project_id` with agent detectors is set |
+
+## 9. Audio input testing (planned 2026-12-06, revised 2026-12-07)
+
+**Goal:** upload a batch of audio files and see how Lakera Guard handles what is said in them, in the same run table and report as text prompts.
+
+**Constraint (checked 2026-12-07 against docs.lakera.ai):**
+- The public Guard API is text only. The OpenAPI spec lists `/v2/guard` and `/v2/guard/results` with content type `text` only.
+- Lakera has an **Audio Defense** product, but it is **Early Access**, enabled per organization on request, and covers **prompt attacks only** (no content moderation, DLP or custom guardrails).
+- Its endpoint, request and response format are **not public**: the docs say they are confirmed during onboarding. The only trace is a `v2/guard/audio` route in the self-hosted container's changelog.
+
+So this version copies how a voice app uses Lakera today: **audio → speech-to-text (STT) → transcript → Lakera**. The measurement is "does Lakera flag the transcript". The transcript is shown next to the result, so STT mistakes are visible. Native audio screening is a possible later mode (9.7).
+
+**Flow:**
+
+```
+audio files ─► page (1 Choose prompts → Audio → speech-to-text tab), 3 files at a time
+               └─► POST /api/audio/transcribe {stt, filename, audio_b64}
+                     └─► {stt base}/audio/transcriptions (multipart) ─► {"text": …}
+transcripts ─► one source "Audio batch N" (rows: {text, audio:{…}})
+            ─► Build test set (/api/cases) ─► Run (/api/run → Lakera /v2/guard) ─► Report
+```
+
+**`POST /api/audio/transcribe` contract:**
+
+| Case | Response |
+|---|---|
+| Transcribed | `200 {"text": "<trimmed transcript>", "latency_ms": 812.4}` (`text` may be `""`: no speech) |
+| STT server error, bad key, timeout, bad JSON | `200 {"error": "HTTP 401: …", "latency_ms": …}`, never echoing the key |
+| `audio_b64` not valid base64 | `422` with the file name |
+| Decoded audio over 25 MB | `413` with the file name and size |
+| `base_url` not http(s), empty model or file name | `422` (pydantic) |
+
+### 9.1 Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 0 | Native Lakera audio or STT first | STT first, through the text Guard API | Works with every Lakera key and every detector group. Native audio needs Early Access and an unpublished contract (9.7). |
+| 1 | STT engine | Any OpenAI-compatible `POST {base}/audio/transcriptions`: OpenAI `whisper-1` / `gpt-4o-transcribe`, Groq `whisper-large-v3`, or a local server such as speaches or LocalAI | Same pattern as the classifier. No ML libraries (torch adds about 2 GB to the image). |
+| 2 | When to transcribe | In step 1, when the files are added. The transcript becomes the prompt in the test set. | Reruns, Compare and the .jsonl download reuse the same text. STT time never counts as Lakera latency. The run engine is unchanged. |
+| 3 | Browser → backend | One JSON request per file, with the audio base64-encoded | No new dependency (`python-multipart`). Progress and errors per file. |
+| 4 | File limits | 25 MB per file (OpenAI's limit), checked in the browser and the backend. Formats: whatever the STT server accepts (flac, m4a, mp3, mp4, mpeg, mpga, oga, ogg, wav, webm for OpenAI). | Enforced at the trust boundary, with a clear message. |
+| 5 | Labels | The whole batch is attacks, normal or not labeled, as with Paste prompts. Upload two batches for a mix. | Covers the common case. A per-file label manifest can come later if needed. |
+| 6 | Where results show | The existing Run table and Report. The Source column shows the file name. The prompt detail shows the audio file, the STT model and time, and the transcript. | Every metric, filter, Compare and export already works on these records. |
+| 7 | Playback | Not in this version | An offline export would have to embed megabytes of audio. The transcript is shown instead. |
+| 8 | Empty transcript (silence, music) | Not added to the set. Listed as "no speech found". | Lakera needs text. |
+| 9 | STT key | Kept in sessionStorage like the other keys, included in the credential check and in export redaction. Base URL and model go in localStorage. | Same security model. |
+| 10 | Wrong key or URL | A 401, 403 or 404 on any file stops the rest of the batch | Don't fail 50 files in the same way. |
+| 11 | Parallelism | 3 files at a time, from the browser | STT APIs rate-limit. A `ponytail:` note marks the limit. |
+
+### 9.2 Data
+
+- **Source row:** `{"text": "<transcript>", "audio": {"file": "a.wav", "bytes": 81234, "model": "whisper-1", "language": "en", "stt_ms": 812.4}}`.
+- **Case and record:** gain an optional `audio` field holding that same object. The HTML/JSON export keeps it. The audio bytes are never stored or exported.
+
+### 9.3 Changes
+
+| File | Change |
+|---|---|
+| `app.py` | `SttCfg` (base_url, api_key, model, language) and `TranscribeReq` (plus filename and audio_b64). `call_stt()` sends multipart through httpx with `response_format=json`, and never raises. `POST /api/audio/transcribe`: invalid base64 → 422, over 25 MB → 413, otherwise `{text, latency_ms, error}`. `Case.audio`. The `build_source` upload branch carries `audio` from row to case. |
+| `index.html` | **Add prompts** splits into two sub-tabs, **Text datasets** (presets, downloaded, Hugging Face, paste, file) and **Audio → speech-to-text**, sharing one test set; the chosen sub-tab is remembered. The audio tab holds the audio test diagram (an inline copy of `docs/audio-test.html`), STT settings (base URL, key, model, optional language), a multi-file picker, the batch label, progress ("Transcribing 4 of 12…") and per-file errors. It adds one source, `Audio batch N`, with a microphone icon. The run table and preview show the file name. `sttKey` joins `CREDS` and export redaction. |
+| `report.js` | Prompt detail adds "Audio file" and "Transcribed by", and labels the text block "Transcript sent to Lakera". The Source cell shows the file name. `exportData` keeps `audio`. A `mic` icon. |
+| `README.md` | An "Audio input" section and an updated "Known limitations". |
+| `test_app.py` / `test_report.js` | A mock STT host: the multipart body carries the model and the file. Bad base64 → 422, over 25 MB → 413. An STT 401 is recorded as an error and the key is never echoed back. An empty transcript comes back as `""`. Audio metadata flows into the cases. `sttKey` is session-only. The export keeps `audio`. |
+
+### 9.4 Verification
+
+1. `python test_app.py` and `node test_report.js`.
+2. In the browser, against a local mock STT server: generate WAVs with macOS `say`, upload a batch, check the progress, errors, source row and built test set.
+3. Report: open a saved JSON report that contains audio records. Check the Source column, the prompt detail and that the export keeps the audio metadata.
+
+### 9.5 Deployment
+
+1. **Gate:** both test suites pass, and the browser checks in 9.4 pass.
+2. No new Python dependencies. `Dockerfile` and `compose.yaml` stay as they are, because `app.py`, `index.html` and `report.js` are already copied into the image.
+3. `docker compose up -d --build` (or `./start.sh`). The `data` volume (dataset cache) is kept.
+4. **Smoke check:** `http://localhost:8765` serves the Audio → speech-to-text tab, and `POST /api/audio/transcribe` returns 422 for invalid base64.
+5. **Rollback:** check out the previous commit and run `docker compose up -d --build` again. No data migration is involved: audio adds only optional fields (`audio` on cases and records), and older reports still open.
+6. Commit and push happen only when asked.
+
+### 9.6 Limits
+
+- Only the transcript is screened. Voice-specific attacks (tone, hidden or ultrasonic commands, background speech) count only if the STT writes them down.
+- STT output depends on the model. Compare runs built from the same test set, not from fresh transcriptions.
+- Files over 25 MB must be split first.
+- No playback in the report (decision 7). The architecture diagram shows text sources only; the audio flow has its own sequence diagram, `docs/audio-test.html`.
+
+### 9.7 Later: native Lakera audio (not built)
+
+When an organization has Audio Defense enabled and Lakera supplies the request and response format, add a second choice in the Audio tab: **Send audio to Lakera** in place of an STT model. Each file would then be one case screened by the audio endpoint during the run, with its own latency, and the report could compare "Lakera on audio" with "Lakera on the transcript" for the same files. It isn't built now because the contract is not public, and guessing it would ship an untestable client.
